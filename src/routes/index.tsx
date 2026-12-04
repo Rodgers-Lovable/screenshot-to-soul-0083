@@ -20,7 +20,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { useBudgetData } from "@/data/hooks";
+import { useBudgetData, useQuarterSummary } from "@/data/hooks";
 import {
   burnRate,
   cumulativeByMonth,
@@ -35,6 +35,7 @@ import { pct, todayISO } from "@/lib/format";
 import { Money, useFmt } from "@/components/app/currency";
 import { Flags } from "@/components/app/chips";
 import { PageHeader, useRecord } from "@/components/app/shell";
+import { NeedsAttentionCard, ThisQuarterCard } from "@/components/app/quarter-cards";
 import type { SpendingSearch } from "./spending";
 
 export const Route = createFileRoute("/")({
@@ -60,6 +61,7 @@ function Dashboard() {
   const f = useFmt();
   const { open } = useRecord();
   const today = todayISO();
+  const quarter = useQuarterSummary(today);
 
   const m = useMemo(() => {
     if (!d.period) return null;
@@ -169,6 +171,13 @@ function Dashboard() {
           />
         )}
       </div>
+
+      {quarter && (
+        <div className="grid gap-4 md:grid-cols-2">
+          <ThisQuarterCard s={quarter} />
+          <NeedsAttentionCard s={quarter} />
+        </div>
+      )}
 
       <div className="grid gap-4 lg:grid-cols-3">
         <Card data-tour="dash-burn">
