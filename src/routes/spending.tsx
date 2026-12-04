@@ -59,6 +59,7 @@ import { ScheduleDialog } from "@/components/app/schedule-dialog";
 import { cn } from "@/lib/utils";
 import { Truncated } from "@/components/app/truncated";
 import { activityOptions } from "@/lib/budget-tree";
+import { QUARTERS, quarterRanges } from "@/lib/workplan";
 
 export interface SpendingSearch extends SpendingFilter {
   tab?: EventTab;
@@ -87,6 +88,7 @@ export const Route = createFileRoute("/spending")({
     delivery: searchText(s.delivery),
     line: searchText(s.line),
     month: searchText(s.month),
+    quarter: QUARTERS.find((n) => n === Number(s.quarter)),
     q: searchText(s.q),
     flag: FLAGS.some((f) => f.v === s.flag) ? (s.flag as EventFlagFilter) : undefined,
     view: s.view === "calendar" || s.view === "flat" ? s.view : undefined,
@@ -149,7 +151,10 @@ function SpendingPage() {
   const set = (patch: Partial<SpendingSearch>) =>
     nav({ search: (p) => ({ ...p, tab: p.tab ?? tab, ...patch }), replace: true });
 
-  const filtered = useMemo(() => filterSpending(d, search, today), [d, search, today]);
+  const filtered = useMemo(
+    () => filterSpending(d, search, today, d.period ?? undefined),
+    [d, search, today],
+  );
   const counts = useMemo(
     () =>
       countByTab(
@@ -168,6 +173,7 @@ function SpendingPage() {
 
   if (!d.ready) return null;
   const months = d.period ? periodMonths(d.period) : [];
+  const quarters = d.period ? quarterRanges(d.period) : [];
   const toggle = (id: string) =>
     setExpanded((s) => {
       const n = new Set(s);
@@ -273,6 +279,15 @@ function SpendingPage() {
           value={search.month}
           onChange={(v) => set({ month: v })}
           opts={months.map((m) => ({ v: m, l: format(parseISO(m + "-01"), "MMM yyyy") }))}
+        />
+        <FilterSelect
+          label="Quarter"
+          value={search.quarter ? String(search.quarter) : undefined}
+          onChange={(v) => set({ quarter: QUARTERS.find((n) => n === Number(v)) })}
+          opts={quarters.map((r) => ({
+            v: String(r.quarter),
+            l: `Q${r.quarter} · ${format(parseISO(r.start), "d MMM")} to ${format(parseISO(r.end), "d MMM yyyy")}`,
+          }))}
         />
         <FilterSelect
           label="Flag"

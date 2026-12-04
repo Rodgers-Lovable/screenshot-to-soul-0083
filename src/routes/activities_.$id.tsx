@@ -37,6 +37,7 @@ import { CLOSED_HINT, useYear } from "@/components/app/active-year-context";
 import { useActiveStudy } from "@/components/app/active-study-context";
 import {
   ActivityFields,
+  QuarterBadges,
   ConfirmDelete,
   DeliveryStatusChip,
   KindChip,
@@ -115,6 +116,7 @@ function ActivityPage() {
             <span className="font-mono text-sm text-muted-foreground">{activity.code}</span>
           )}
           <KindChip kind={activity.kind} />
+          <QuarterBadges quarters={activity.quarters} />
           <DeliveryStatusChip
             {...activityChip(dl.data.deliveries.filter((x) => x.activityId === id))}
           />

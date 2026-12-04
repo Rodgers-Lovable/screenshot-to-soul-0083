@@ -26,6 +26,7 @@ const act = (
   output: "",
   meansOfVerification: "",
   frequencyLabel: "",
+  quarters: [],
   notes: "",
   sortOrder,
 });

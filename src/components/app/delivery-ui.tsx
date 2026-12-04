@@ -65,7 +65,7 @@ import {
 } from "@/lib/deliveries";
 import { EVIDENCE_ACCEPT, checkEvidenceFiles } from "@/lib/evidence";
 import { SELECT_ALL, SELECT_NONE, fromSelect } from "@/lib/select";
-import { frequencyText } from "@/lib/workplan";
+import { effectiveDate, frequencyText, isOffPlan, quarterOf } from "@/lib/workplan";
 import { todayISO } from "@/lib/format";
 import type { Activity, BudgetEvent, Delivery, DeliveryStatus } from "@/lib/types";
 import { CLOSED_HINT, useYear } from "./active-year-context";
@@ -93,7 +93,7 @@ function useDeliveryContext(activity: Activity) {
 }
 
 export function DeliveriesCard({ activity }: { activity: Activity }) {
-  const { canEdit } = useYear();
+  const { canEdit, year } = useYear();
   const ctx = useDeliveryContext(activity);
   const { siteName, mine, proofCount, linked } = ctx;
   const [filter, setFilter] = useState<DeliveryFilter>({});
@@ -111,6 +111,9 @@ export function DeliveriesCard({ activity }: { activity: Activity }) {
   const row = (x: Delivery, title: string) => {
     const proof = proofCount(x.id);
     const spend = linked(x.id).length;
+    const date = effectiveDate(x.actualDate, x.plannedDate);
+    const quarter = year ? quarterOf(date, year) : undefined;
+    const offPlan = !!year && isOffPlan(activity.quarters, date, year);
     return (
       <li key={x.id}>
         <button
@@ -127,6 +130,16 @@ export function DeliveriesCard({ activity }: { activity: Activity }) {
                 ? `Planned ${x.plannedDate}`
                 : "No date"}
           </span>
+          {quarter && <span className="text-xs font-medium text-muted-foreground">Q{quarter}</span>}
+          {offPlan && (
+            <span
+              className="inline-flex items-center gap-1 text-xs text-warning-foreground"
+              title={`This activity is planned for ${activity.quarters.map((q) => `Q${q}`).join(", ")}`}
+            >
+              <AlertTriangle className="h-3 w-3" aria-hidden />
+              Off plan
+            </span>
+          )}
           <span
             className="inline-flex items-center gap-1 text-xs text-muted-foreground"
             title={`${proof} proof file${proof === 1 ? "" : "s"}`}

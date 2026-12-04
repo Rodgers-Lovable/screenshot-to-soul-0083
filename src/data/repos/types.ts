@@ -39,7 +39,13 @@ export type ActivityInput = Pick<Activity, "code" | "title" | "kind"> &
   Partial<
     Pick<
       Activity,
-      "output" | "meansOfVerification" | "frequencyLabel" | "repeatEvery" | "repeatUnit" | "notes"
+      | "output"
+      | "meansOfVerification"
+      | "frequencyLabel"
+      | "repeatEvery"
+      | "repeatUnit"
+      | "notes"
+      | "quarters"
     >
   >;
 export type MoveDir = "up" | "down";

@@ -1,5 +1,6 @@
 // Filtering, sorting and grouping for the Spending page. Pure, so it can be tested.
 import { activityOptions } from "./budget-tree";
+import { quarterOf, type Quarter } from "./workplan";
 import {
   eventFigures,
   eventFlags,
@@ -20,6 +21,7 @@ export interface SpendingFilter {
   delivery?: string;
   line?: string;
   month?: string;
+  quarter?: Quarter;
   flag?: EventFlagFilter;
   q?: string;
 }
@@ -39,11 +41,16 @@ export interface SpendingRow {
 }
 
 export const hasSpendingFilter = (f: SpendingFilter) =>
-  !!(f.activity || f.delivery || f.line || f.month || f.flag || f.q);
+  !!(f.activity || f.delivery || f.line || f.month || f.quarter || f.flag || f.q);
 
 const inMonth = (e: BudgetEvent, month: string) =>
   (e.actualDate ?? e.plannedDate ?? "").startsWith(month) ||
   (e.plannedDate ?? "").startsWith(month);
+
+type YearDates = { startDate: string; endDate: string };
+const inQuarter = (e: BudgetEvent, quarter: Quarter, year: YearDates) =>
+  quarterOf(e.actualDate ?? e.plannedDate, year) === quarter ||
+  quarterOf(e.plannedDate, year) === quarter;
 
 function matchesFlag(
   row: SpendingRow,
@@ -61,6 +68,7 @@ export function filterSpending(
   data: { lines: BudgetLine[]; events: BudgetEvent[]; attachments: Attachment[] },
   filter: SpendingFilter,
   today: string,
+  year?: YearDates,
 ): SpendingRow[] {
   const lineById = new Map(data.lines.map((l) => [l.id, l]));
   const riskyLines = new Set(
@@ -78,6 +86,7 @@ export function filterSpending(
     if (filter.line && line.id !== filter.line) return [];
     if (filter.delivery && event.deliveryId !== filter.delivery) return [];
     if (filter.month && !inMonth(event, filter.month)) return [];
+    if (filter.quarter && (!year || !inQuarter(event, filter.quarter, year))) return [];
     if (q && !event.title.toLowerCase().includes(q)) return [];
     const evidenceCount = evidence.get(event.id) ?? 0;
     const row: SpendingRow = {
