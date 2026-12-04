@@ -14,6 +14,7 @@ export type Database = {
           notes: string;
           outcome_id: string;
           output: string;
+          quarters: number[];
           repeat_every: number | null;
           repeat_unit: string | null;
           sort_order: number;
@@ -31,6 +32,7 @@ export type Database = {
           notes?: string;
           outcome_id: string;
           output?: string;
+          quarters?: number[];
           repeat_every?: number | null;
           repeat_unit?: string | null;
           sort_order?: number;
@@ -47,6 +49,7 @@ export type Database = {
           notes?: string;
           outcome_id?: string;
           output?: string;
+          quarters?: number[];
           repeat_every?: number | null;
           repeat_unit?: string | null;
           sort_order?: number;
@@ -1025,6 +1028,7 @@ export type Database = {
       is_team_member: { Args: Record<PropertyKey, never>; Returns: boolean };
       join_team_if_empty: { Args: Record<PropertyKey, never>; Returns: boolean };
       period_status_of: { Args: { _r: Json; _tbl: string }; Returns: string };
+      quarters_valid: { Args: { _q: number[] }; Returns: boolean };
       remove_study_member: { Args: { _study_id: string; _user_id: string }; Returns: undefined };
       remove_team_member: { Args: { _user_id: string }; Returns: undefined };
       set_study_admin: {

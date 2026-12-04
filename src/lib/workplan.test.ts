@@ -3,6 +3,11 @@ import type { Activity, Objective, Outcome } from "@/lib/types";
 import {
   buildTree,
   duplicateCodes,
+  effectiveDate,
+  isOffPlan,
+  normalizeQuarters,
+  quarterOf,
+  quarterRanges,
   filterTree,
   findOverlap,
   frequencyText,
@@ -122,6 +127,7 @@ const act = (
   output: "",
   meansOfVerification: "",
   frequencyLabel: "",
+  quarters: [],
   notes: "",
   sortOrder,
 });
@@ -151,6 +157,14 @@ describe("filterTree", () => {
   );
   it("returns the tree untouched with no filter", () => {
     expect(filterTree(tree, { kind: "all", search: " " })).toBe(tree);
+  });
+  it("quarter filter does not throw on an activity without quarters", () => {
+    const bare = buildTree(
+      [obj("o1", 1, "1")],
+      [out("c1", "o1", 1, "1.1")],
+      [{ ...act("x", "c1", 1, "1.1.1", "site"), quarters: undefined } as never],
+    );
+    expect(filterTree(bare, { quarter: 1 })).toEqual([]);
   });
   it("filters by kind and drops empty parents", () => {
     const r = filterTree(tree, { kind: "site" });
@@ -332,5 +346,91 @@ describe("multiAddMessage", () => {
     expect(multiAddMessage("person", "people", 0, 2)).toBe(
       "Nothing added: all are already on this activity.",
     );
+  });
+});
+
+describe("quarters", () => {
+  const fy = { startDate: "2026-09-30", endDate: "2027-09-29" };
+
+  it("splits the default financial year into 3-month blocks", () => {
+    expect(quarterRanges(fy)).toEqual([
+      { quarter: 1, start: "2026-09-30", end: "2026-12-29" },
+      { quarter: 2, start: "2026-12-30", end: "2027-03-29" },
+      { quarter: 3, start: "2027-03-30", end: "2027-06-29" },
+      { quarter: 4, start: "2027-06-30", end: "2027-09-29" },
+    ]);
+  });
+
+  it("finds the quarter on each boundary", () => {
+    expect(quarterOf("2026-09-30", fy)).toBe(1);
+    expect(quarterOf("2026-12-29", fy)).toBe(1);
+    expect(quarterOf("2026-12-30", fy)).toBe(2);
+    expect(quarterOf("2027-09-29", fy)).toBe(4);
+  });
+
+  it("returns undefined outside the year or without a date", () => {
+    expect(quarterOf("2027-09-30", fy)).toBeUndefined();
+    expect(quarterOf("2026-09-29", fy)).toBeUndefined();
+    expect(quarterOf(undefined, fy)).toBeUndefined();
+    expect(quarterOf("", fy)).toBeUndefined();
+  });
+
+  it("stretches Q4 in a longer year and shrinks it in a shorter one", () => {
+    const long = quarterRanges({ startDate: "2026-01-01", endDate: "2027-02-28" });
+    expect(long[3]).toEqual({ quarter: 4, start: "2026-10-01", end: "2027-02-28" });
+    const short = quarterRanges({ startDate: "2026-01-01", endDate: "2026-10-15" });
+    expect(short[3]).toEqual({ quarter: 4, start: "2026-10-01", end: "2026-10-15" });
+  });
+
+  it("leaves out quarters that start after the year end", () => {
+    const r = quarterRanges({ startDate: "2026-01-01", endDate: "2026-05-31" });
+    expect(r.map((q) => q.quarter)).toEqual([1, 2]);
+    expect(r[1]).toEqual({ quarter: 2, start: "2026-04-01", end: "2026-05-31" });
+    expect(
+      quarterOf("2026-06-01", { startDate: "2026-01-01", endDate: "2026-05-31" }),
+    ).toBeUndefined();
+  });
+
+  it("returns nothing for bad dates", () => {
+    expect(quarterRanges({ startDate: "", endDate: "" })).toEqual([]);
+    expect(quarterRanges({ startDate: "2026-05-01", endDate: "2026-04-01" })).toEqual([]);
+  });
+
+  it("lets the actual date win over the planned one", () => {
+    expect(effectiveDate("2026-11-03", "2026-10-01")).toBe("2026-11-03");
+    expect(effectiveDate(undefined, "2026-10-01")).toBe("2026-10-01");
+    expect(effectiveDate(undefined, undefined)).toBeUndefined();
+  });
+
+  it("flags off-plan dates only when the activity has quarters", () => {
+    expect(isOffPlan([1], "2027-01-10", fy)).toBe(true);
+    expect(isOffPlan([1, 2], "2027-01-10", fy)).toBe(false);
+    expect(isOffPlan([], "2027-01-10", fy)).toBe(false);
+    expect(isOffPlan(undefined, "2027-01-10", fy)).toBe(false);
+    expect(isOffPlan([1], undefined, fy)).toBe(false);
+    expect(isOffPlan([1], "2028-01-10", fy)).toBe(false);
+  });
+
+  it("normalizes quarters to sorted unique 1 to 4", () => {
+    expect(normalizeQuarters([3, 1, 3, 9, 0])).toEqual([1, 3]);
+    expect(normalizeQuarters(undefined)).toEqual([]);
+  });
+});
+
+describe("filterTree by quarter", () => {
+  const withQ = (id: string, quarters: number[]) => ({ ...act(id, "oc1", 1), quarters });
+  const tree = buildTree(
+    [{ id: "o1", periodId: "p", code: "1", title: "Obj", sortOrder: 1 }],
+    [{ id: "oc1", objectiveId: "o1", code: "1.1", title: "Out", sortOrder: 1 }],
+    [withQ("a1", [1, 2]), withQ("a2", [3]), withQ("a3", [])],
+  );
+  const ids = (q: 1 | 2 | 3 | 4) =>
+    filterTree(tree, { quarter: q }).flatMap((o) =>
+      o.outcomes.flatMap((oc) => oc.activities.map((a) => a.id)),
+    );
+  it("keeps activities tagged with the quarter", () => {
+    expect(ids(2)).toEqual(["a1"]);
+    expect(ids(3)).toEqual(["a2"]);
+    expect(ids(4)).toEqual([]);
   });
 });

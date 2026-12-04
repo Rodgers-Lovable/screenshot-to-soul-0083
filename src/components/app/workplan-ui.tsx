@@ -31,15 +31,81 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import type { ActivityKind, DeliveryStatus, RepeatUnit } from "@/lib/types";
+import { format, parseISO } from "date-fns";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { useYear } from "@/components/app/active-year-context";
 import { DELIVERY_STATUS_LABEL } from "@/lib/deliveries";
 import {
   activityFormValid,
   blankActivity,
+  normalizeQuarters,
+  quarterRanges,
+  QUARTERS,
   validateRepeat,
   type ActivityFormValue,
 } from "@/lib/workplan";
 import { cn } from "@/lib/utils";
 import { SELECT_NONE, fromSelect } from "@/lib/select";
+
+const rangeText = (start: string, end: string) =>
+  `${format(parseISO(start), "d MMM yyyy")} to ${format(parseISO(end), "d MMM yyyy")}`;
+
+/** Small Q1 to Q4 badges for an activity's planned quarters. */
+export function QuarterBadges({ quarters }: { quarters: readonly number[] }) {
+  const list = normalizeQuarters(quarters);
+  if (!list.length) return null;
+  return (
+    <span
+      className="inline-flex items-center gap-1"
+      aria-label={`Planned for ${list.map((q) => `Q${q}`).join(", ")}`}
+    >
+      {list.map((q) => (
+        <span key={q} className="rounded border bg-card px-1.5 py-0.5 text-[11px] font-medium">
+          Q{q}
+        </span>
+      ))}
+    </span>
+  );
+}
+
+/** Multi-select Q1 to Q4 chips, each with its short date range from the active year. */
+function QuarterPicker({ value, onChange }: { value: number[]; onChange: (q: number[]) => void }) {
+  const { year } = useYear();
+  const ranges = new Map((year ? quarterRanges(year) : []).map((r) => [r.quarter, r]));
+  const short = (iso: string) => format(parseISO(iso), "d MMM");
+  return (
+    <div className="space-y-1.5">
+      <Label id="quarters-label">Planned quarters</Label>
+      <ToggleGroup
+        type="multiple"
+        variant="outline"
+        aria-labelledby="quarters-label"
+        className="grid grid-cols-2 gap-2 sm:grid-cols-4"
+        value={value.map(String)}
+        onValueChange={(v) => onChange(normalizeQuarters(v.map(Number)))}
+      >
+        {QUARTERS.map((q) => {
+          const r = ranges.get(q);
+          return (
+            <ToggleGroupItem
+              key={q}
+              value={String(q)}
+              disabled={!r && !value.includes(q)}
+              aria-label={r ? `Q${q}, ${rangeText(r.start, r.end)}` : `Q${q}`}
+              title={r ? `Q${q}: ${rangeText(r.start, r.end)}` : `Q${q}: not in this year`}
+              className="h-auto w-full flex-col gap-0 px-2 py-1.5 data-[state=on]:border-primary data-[state=on]:bg-primary data-[state=on]:text-primary-foreground data-[state=on]:hover:bg-primary/90 data-[state=on]:hover:text-primary-foreground disabled:border-dashed"
+            >
+              <span className="text-sm font-semibold">Q{q}</span>
+              <span className="text-xs font-normal opacity-80">
+                {r ? `${short(r.start)} – ${short(r.end)}` : "No dates"}
+              </span>
+            </ToggleGroupItem>
+          );
+        })}
+      </ToggleGroup>
+    </div>
+  );
+}
 
 export function KindChip({ kind }: { kind: ActivityKind }) {
   const I = kind === "site" ? MapPin : Layers;
@@ -303,6 +369,7 @@ export function ActivityFields({
         </div>
       </div>
       {repeatError && <p className="text-sm text-destructive">{repeatError}</p>}
+      <QuarterPicker value={value.quarters} onChange={(quarters) => set({ quarters })} />
       <div className="space-y-1">
         <Label htmlFor={id("notes")}>Notes</Label>
         <Textarea

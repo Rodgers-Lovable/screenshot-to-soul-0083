@@ -1,6 +1,6 @@
 // Pure delivery rules: status roll-up, rounds, proof flags, indicator totals and delete checks.
 import { scheduleDates, type FlagKind, type Repeat } from "@/lib/calc";
-import type { ObjectiveNode } from "@/lib/workplan";
+import { QUARTERS, type ObjectiveNode, type Quarter } from "@/lib/workplan";
 import type {
   ActivityIndicator,
   ActivityKind,
@@ -332,3 +332,19 @@ export const activityChip = (deliveries: Pick<Delivery, "status">[]) => ({
   status: activityStatus(deliveries),
   progress: progressText(deliveryProgress(deliveries)),
 });
+
+export interface ActivityFilters {
+  kind?: "general" | "site";
+  status?: DeliveryStatus;
+  quarter?: Quarter;
+}
+
+/** Reads the Activities page filters from URL search params; invalid values are dropped. */
+export function parseActivityFilters(s: Record<string, unknown>): ActivityFilters {
+  const q = Number(s.quarter);
+  return {
+    kind: s.kind === "general" || s.kind === "site" ? s.kind : undefined,
+    status: DELIVERY_STATUSES.find((x) => x === s.status),
+    quarter: QUARTERS.find((n) => n === q),
+  };
+}

@@ -52,6 +52,7 @@ const activity = (id: string, sortOrder: number): Activity => ({
   meansOfVerification: "",
   frequencyLabel: "",
   notes: "",
+  quarters: [],
   sortOrder,
 });
 const objectives: Objective[] = [
@@ -71,6 +72,28 @@ const events = [
 ];
 const data = { lines, events, attachments: [receipt("e3")] };
 const ids = (rows: { event: BudgetEvent }[]) => rows.map((r) => r.event.id);
+
+describe("quarter filter", () => {
+  const year = { startDate: "2026-09-30", endDate: "2027-09-29" };
+  const qData = {
+    lines,
+    attachments: [],
+    events: [
+      ev("q1", "L1", { plannedDate: "2026-11-20" }),
+      ev("q2", "L1", { plannedDate: "2027-01-10" }),
+      ev("slip", "L2", { plannedDate: "2026-12-20", actualDate: "2027-01-05" }),
+      ev("none", "L2"),
+    ],
+  };
+  it("matches the actual date, or the planned one", () => {
+    expect(ids(filterSpending(qData, { quarter: 1 }, TODAY, year))).toEqual(["q1", "slip"]);
+    expect(ids(filterSpending(qData, { quarter: 2 }, TODAY, year))).toEqual(["q2", "slip"]);
+    expect(ids(filterSpending(qData, { quarter: 3 }, TODAY, year))).toEqual([]);
+  });
+  it("counts as a filter", () => {
+    expect(hasSpendingFilter({ quarter: 2 })).toBe(true);
+  });
+});
 
 describe("hasSpendingFilter", () => {
   it("ignores tab and view, sees any filter field", () => {

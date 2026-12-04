@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import { toast } from "sonner";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -14,6 +15,7 @@ import {
   yearRepo,
 } from "./repos";
 import { activePeriodId, activeStudyId } from "./active-study";
+import { quarterSummary } from "@/lib/quarters";
 
 // Keys carry the study and year ids, computed at render, so each year has its own cache.
 const key = (name: string) => ["pbt", activeStudyId(), activePeriodId() ?? "none", name] as const;
@@ -68,6 +70,25 @@ export function useBudgetData() {
     deliveries: deliveries.data?.deliveries ?? [],
     results: deliveries.data?.results ?? [],
   };
+}
+
+/** Summary of the quarter shown on the dashboard, or null with no year or dates. */
+export function useQuarterSummary(today: string) {
+  const d = useBudgetData();
+  return useMemo(
+    () =>
+      d.period
+        ? (quarterSummary({
+            year: d.period,
+            today,
+            activities: d.activities,
+            deliveries: d.deliveries,
+            lines: d.lines,
+            events: d.events,
+          }) ?? null)
+        : null,
+    [d, today],
+  );
 }
 
 /** Shows a database error as a toast. The id stops the same message showing twice. */

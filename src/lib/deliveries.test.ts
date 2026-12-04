@@ -22,6 +22,7 @@ import {
   validateDelivery,
   validateEventLink,
   validateRounds,
+  parseActivityFilters,
 } from "./deliveries";
 import type { BudgetEvent, BudgetLine, Delivery, DeliveryStatus } from "./types";
 
@@ -356,6 +357,7 @@ describe("filterTreeByStatus", () => {
     output: "",
     meansOfVerification: "",
     frequencyLabel: "",
+    quarters: [],
     notes: "",
     sortOrder: 1,
   });
@@ -392,5 +394,28 @@ describe("offerRoundDone", () => {
     expect(offerRoundDone("cancelled", { status: "planned" }, "2026-11-03")).toBe(false);
     expect(offerRoundDone("done", undefined, "2026-11-03")).toBe(false);
     expect(offerRoundDone("done", { status: "planned" }, "")).toBe(false);
+  });
+});
+
+describe("parseActivityFilters", () => {
+  it("keeps valid values", () => {
+    expect(parseActivityFilters({ kind: "site", status: "in_progress", quarter: "2" })).toEqual({
+      kind: "site",
+      status: "in_progress",
+      quarter: 2,
+    });
+  });
+
+  it("drops invalid values", () => {
+    expect(parseActivityFilters({ kind: "all", status: "done", quarter: 5 })).toEqual({
+      kind: undefined,
+      status: undefined,
+      quarter: undefined,
+    });
+    expect(parseActivityFilters({})).toEqual({
+      kind: undefined,
+      status: undefined,
+      quarter: undefined,
+    });
   });
 });
