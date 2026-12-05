@@ -8,7 +8,7 @@ type Path = "/" | "/activities" | "/budget" | "/spending" | "/settings";
 type TourStep = { path: Path; el?: string; title: string; body: string; side?: Side };
 
 // Bump the version when the steps change so everyone sees the new tour once.
-const SEEN_KEY = "tour:v3:";
+const SEEN_KEY = "tour:v4:";
 
 const nav = (k: string) =>
   window.matchMedia("(min-width: 768px)").matches
@@ -40,6 +40,20 @@ function tourSteps(): TourStep[] {
       el: at("dash-burn"),
       title: "Burn rate",
       body: "Compares what you've spent with what the plan expected by today, and with how much of the period has passed.",
+    },
+    {
+      path: "/",
+      el: at("dash-quarter"),
+      title: "This quarter",
+      body: "Activities planned for this quarter, how many are done, and spending so far.",
+      side: "top",
+    },
+    {
+      path: "/",
+      el: at("dash-attention"),
+      title: "Needs attention",
+      body: "Activities behind plan, rounds done outside their planned quarter, and missing dates.",
+      side: "top",
     },
     {
       path: "/",
