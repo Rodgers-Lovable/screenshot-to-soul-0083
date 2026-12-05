@@ -194,7 +194,7 @@ export function ImportPanel() {
                 <tbody>
                   {rows.map((r, i) =>
                     r.block !== b.index ? null : (
-                      <tr key={i} className="border-t [&>td]:px-2 [&>td]:py-1">
+                      <tr key={i} className="border-t border-border-subtle [&>td]:px-2 [&>td]:py-1">
                         <td>
                           <Input
                             className="h-8 min-w-56"
