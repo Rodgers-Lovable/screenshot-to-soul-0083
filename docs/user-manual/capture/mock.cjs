@@ -2,7 +2,7 @@
 const { tables, ME } = require("./fixtures.cjs");
 
 const b64 = (o) => Buffer.from(JSON.stringify(o)).toString("base64url");
-const exp = Math.floor(Date.now() / 1000) + 3600 * 24;
+const exp = Math.floor(Date.now() / 1000) + 3600 * 24 * 365;
 const userFor = (id, email) => ({
   id,
   aud: "authenticated",

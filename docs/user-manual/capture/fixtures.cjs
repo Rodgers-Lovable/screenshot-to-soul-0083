@@ -109,6 +109,7 @@ function act(outcome_id, a) {
     kind: a.kind,
     output: a.output ?? "",
     means_of_verification: a.mov ?? "",
+    quarters: a.quarters ?? [],
     frequency_label: a.freq ?? "",
     repeat_every: a.every ?? null,
     repeat_unit: a.unit ?? null,
@@ -250,6 +251,7 @@ const a111 = act(oc11, {
   output: "120 health workers trained",
   mov: "Signed attendance list",
   freq: "Quarterly",
+  quarters: [1, 2, 3, 4],
   every: 3,
   unit: "months",
   sites: [KSM, NKR],
@@ -386,6 +388,7 @@ const a112 = act(oc11, {
   output: "12 supervision reports",
   mov: "Supervision report",
   freq: "Monthly",
+  quarters: [1, 2, 3, 4],
   every: 1,
   unit: "months",
   people: ["Amina Otieno"],
@@ -440,6 +443,7 @@ const a211 = act(oc21, {
   output: "Two health days per site",
   mov: "Photos and attendance register",
   freq: "Twice a year",
+  quarters: [1, 3],
   every: 6,
   unit: "months",
   sites: [MCK],
@@ -498,6 +502,52 @@ act(oc21, {
   output: "Monthly reminders sent",
   mov: "SMS delivery report",
   freq: "Monthly",
+});
+
+// Planned for Q2 to Q4 but done in Q1, so it shows as off plan and Q2 not ready.
+const a113 = act(oc11, {
+  code: "1.1.3",
+  title: "Community feedback meetings",
+  kind: "general",
+  sort: 3,
+  output: "Feedback report each quarter",
+  mov: "Meeting minutes",
+  freq: "Quarterly",
+  quarters: [2, 3, 4],
+  people: ["Peter Kamau"],
+  indicators: [["Meetings held", 3]],
+});
+round(a113.id, null, 1, {
+  planned: "2026-11-19",
+  actual: "2026-11-20",
+  status: "completed",
+  results: [[a113.ind[0], 1]],
+});
+
+// Planned for Q1 only and not done, so it is behind plan once Q1 ends.
+const a213 = act(oc21, {
+  code: "2.1.3",
+  title: "Bed net distribution",
+  kind: "site",
+  sort: 3,
+  output: "800 nets given out",
+  mov: "Distribution register",
+  freq: "Once",
+  quarters: [1],
+  sites: [NKR],
+  people: ["Grace Wanjiru"],
+  indicators: [["Nets distributed", 800]],
+});
+round(a213.id, NKR, 1, { planned: "2026-11-25", status: "planned" });
+
+act(oc21, {
+  code: "2.1.4",
+  title: "Annual stakeholder meeting",
+  kind: "general",
+  sort: 4,
+  output: "Meeting held",
+  mov: "Minutes",
+  freq: "Yearly",
 });
 
 const audit_log = [
