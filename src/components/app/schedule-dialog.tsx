@@ -159,7 +159,10 @@ export function ScheduleDialog({
           <table className="w-full text-sm">
             <tbody>
               {sorted.map((e, i) => (
-                <tr key={e.id} className="border-b last:border-0 [&>td]:px-3 [&>td]:py-1.5">
+                <tr
+                  key={e.id}
+                  className="border-b border-border-subtle last:border-0 [&>td]:px-3 [&>td]:py-1.5"
+                >
                   <td className="w-16 text-muted-foreground tabular-nums">
                     {e.sequence} of {sorted.length}
                   </td>

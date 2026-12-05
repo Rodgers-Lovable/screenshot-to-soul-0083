@@ -155,6 +155,7 @@ export function makeSeed(): StoreData {
     output: "",
     meansOfVerification: "",
     frequencyLabel: "",
+    quarters: [],
     notes: "",
     sortOrder: 1,
   }));

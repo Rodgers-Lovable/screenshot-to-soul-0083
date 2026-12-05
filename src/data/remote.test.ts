@@ -427,6 +427,20 @@ describe("loadWorkplan", () => {
     expect(w.activitySites).toEqual([{ activityId: "a", siteId: "s" }]);
   });
 
+  it("reads quarters as an empty list when the column is missing or null", async () => {
+    tableRows = {
+      objectives: [{ id: "o", period_id: "p" }],
+      outcomes: [{ id: "oc", objective_id: "o" }],
+      activities: [
+        { id: "a", outcome_id: "oc" },
+        { id: "b", outcome_id: "oc", quarters: null },
+        { id: "c", outcome_id: "oc", quarters: [3, 1] },
+      ],
+    };
+    const w = await loadWorkplan("study-1", "p");
+    expect(w.activities.map((a) => a.quarters)).toEqual([[], [], [1, 3]]);
+  });
+
   it("with no year, returns only the site list", async () => {
     tableRows = { sites: [{ id: "s", name: "A", sort_order: 1 }] };
     const w = await loadWorkplan("study-1", null);
@@ -455,6 +469,7 @@ describe("syncWorkplan", () => {
     output: "",
     meansOfVerification: "",
     frequencyLabel: "",
+    quarters: [],
     notes: "",
     sortOrder: 1,
   });

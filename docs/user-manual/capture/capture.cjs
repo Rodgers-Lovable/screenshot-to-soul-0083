@@ -4,11 +4,21 @@ const fx = require("./fixtures.cjs");
 
 const OUT = require("path").resolve(__dirname, "../images");
 const BASE = "http://localhost:8181";
+const TODAY = "2026-12-05T10:00:00";
 const only = process.argv.slice(2);
 
 async function ctx(
   b,
-  { uid = fx.ME, email, tour = false, tables, mobile = false, signedIn = true, yearId } = {},
+  {
+    uid = fx.ME,
+    email,
+    tour = false,
+    tables,
+    mobile = false,
+    signedIn = true,
+    yearId,
+    now = TODAY,
+  } = {},
 ) {
   const c = await b.newContext({
     viewport: mobile ? { width: 390, height: 844 } : { width: 1440, height: 900 },
@@ -16,13 +26,14 @@ async function ctx(
     isMobile: mobile,
     hasTouch: mobile,
   });
+  await c.clock.setFixedTime(new Date(now));
   await install(c, { uid, email, tables });
   await c.addInitScript(
     ([s, me, tour, signedIn, study, yearId]) => {
       if (sessionStorage.getItem("seeded")) return;
       sessionStorage.setItem("seeded", "1");
       if (signedIn) localStorage.setItem("sb-demo-auth-token", s);
-      if (!tour) localStorage.setItem("tour:v3:" + me, "1");
+      if (!tour) localStorage.setItem("tour:v4:" + me, "1");
       if (yearId) {
         for (const k of ["active-year:" + study, "year:" + study]) localStorage.setItem(k, yearId);
       }
@@ -130,6 +141,67 @@ const shots = {
     await p.getByRole("button", { name: "Activity", exact: true }).first().click();
     await settle(p, 500);
     await shot(p, "16-add-activity");
+    await c.close();
+  },
+  async "35-quarters"(b) {
+    const { c, p } = await ctx(b);
+    await open(p, "/activities");
+    await p.getByRole("button", { name: "Activity", exact: true }).first().click();
+    await settle(p, 500);
+    await p.getByLabel(/^Q1,/).click();
+    await p.getByLabel(/^Q2,/).click();
+    await settle(p, 300);
+    const group = p.getByText("Planned quarters", { exact: true }).locator("xpath=..");
+    await group.scrollIntoViewIfNeeded();
+    await box(p, "35-quarter-picker", group, 16);
+    await c.close();
+  },
+  async "36-filters"(b) {
+    const { c, p } = await ctx(b);
+    await open(p, "/activities");
+    await p.getByRole("combobox", { name: "Quarter" }).click();
+    await settle(p, 400);
+    await p.getByRole("option", { name: /^Q1/ }).click();
+    await settle(p, 600);
+    const s = await p.getByLabel("Search activities").boundingBox();
+    await shot(p, "36-activities-filters", {
+      clip: { x: 260, y: Math.max(0, s.y - 24), width: 1180, height: 330 },
+    });
+    await c.close();
+  },
+  async "37-quarter-cards"(b) {
+    const { c, p } = await ctx(b, { now: "2027-01-12T10:00:00" });
+    await open(p, "/");
+    const a = await p.locator('[data-tour="dash-quarter"]').boundingBox();
+    const n = await p.locator('[data-tour="dash-attention"]').boundingBox();
+    const x = Math.min(a.x, n.x) - 12;
+    const y = Math.min(a.y, n.y) - 12;
+    await p.screenshot({
+      path: `${OUT}/37-quarter-cards.png`,
+      fullPage: true,
+      clip: {
+        x,
+        y,
+        width: Math.max(a.x + a.width, n.x + n.width) + 12 - x,
+        height: Math.max(a.y + a.height, n.y + n.height) + 12 - y,
+      },
+    });
+    await c.close();
+  },
+  async "38-off-plan"(b) {
+    const { c, p } = await ctx(b);
+    await open(p, "/activities");
+    await p
+      .getByRole("link", { name: /Community feedback meetings/ })
+      .first()
+      .click();
+    await settle(p, 1500);
+    const t = p.getByText("Off plan").first();
+    await t.scrollIntoViewIfNeeded();
+    const r = await t.boundingBox();
+    await shot(p, "38-round-off-plan", {
+      clip: { x: 440, y: Math.max(0, r.y - 150), width: 1000, height: 220 },
+    });
     await c.close();
   },
   async "17-budget"(b) {

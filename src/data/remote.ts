@@ -13,6 +13,7 @@ import type {
 } from "@/lib/types";
 import type { StoreData } from "./store";
 import { logger } from "@/lib/log";
+import { normalizeQuarters } from "@/lib/workplan";
 
 const log = logger("data");
 
@@ -33,6 +34,7 @@ const COLS = {
     "repeatEvery",
     "repeatUnit",
     "notes",
+    "quarters",
     "sortOrder",
     "copiedFromId",
   ],
@@ -163,6 +165,12 @@ async function fetchAll<T>(
 }
 const ids = (rows: { id: string }[]) => rows.map((r) => r.id);
 
+/** A database without the quarters column (or a null) reads as no planned quarters. */
+export const withQuarters = <T extends { quarters?: number[] | null }>(
+  rows: T[],
+): (T & { quarters: number[] })[] =>
+  rows.map((r) => ({ ...r, quarters: normalizeQuarters(r.quarters) }));
+
 export async function getYear(study: string, period: string): Promise<BudgetPeriod | null> {
   return (await fetchAll<BudgetPeriod>(TABLE.period, study, { eq: ["id", period] }))[0] ?? null;
 }
@@ -228,10 +236,12 @@ async function doLoad(study: string, periodId: string | null): Promise<StoreData
     col: "objective_id",
     ids: ids(objectives),
   });
-  const activities = await fetchAll<StoreData["activities"][number]>(TABLE.activities, study, {
-    col: "outcome_id",
-    ids: ids(outcomes),
-  });
+  const activities = withQuarters(
+    await fetchAll<StoreData["activities"][number]>(TABLE.activities, study, {
+      col: "outcome_id",
+      ids: ids(outcomes),
+    }),
+  );
   const actIds = ids(activities);
   const [lines, deliveries, indicators, activitySites, sites] = await Promise.all([
     fetchAll<StoreData["lines"][number]>(TABLE.lines, study, { col: "activity_id", ids: actIds }),
@@ -404,10 +414,12 @@ export async function loadWorkplan(study: string, period: string | null): Promis
     col: "objective_id",
     ids: ids(objectives),
   });
-  const activities = await fetchAll<WorkplanData["activities"][number]>(TABLE.activities, study, {
-    col: "outcome_id",
-    ids: ids(outcomes),
-  });
+  const activities = withQuarters(
+    await fetchAll<WorkplanData["activities"][number]>(TABLE.activities, study, {
+      col: "outcome_id",
+      ids: ids(outcomes),
+    }),
+  );
   const actIds = ids(activities);
   const [indicators, responsibles, activitySites] = await Promise.all([
     fetchAll<WorkplanData["indicators"][number]>(TABLE.indicators, study, {

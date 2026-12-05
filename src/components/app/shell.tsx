@@ -97,7 +97,9 @@ function ShellInner({ children }: { children: ReactNode }) {
       <div className="flex min-h-screen">
         <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col bg-sidebar p-4 md:flex">
           <div className="mb-6 px-2">
-            <p className="text-xs uppercase tracking-widest text-sidebar-primary">Budget Tracker</p>
+            <p className="text-xs uppercase tracking-widest text-sidebar-foreground">
+              Budget Tracker
+            </p>
             <div className="-mx-2 mt-1">
               <StudySwitcher variant="sidebar" />
             </div>

@@ -1,7 +1,7 @@
 import type { Activity, Delivery, Objective, Outcome } from "@/lib/types";
 import { KIND_CHANGE_BLOCK, parentDeleteBlock } from "@/lib/deliveries";
 import { fundedDeleteMessage, linesUnder } from "@/lib/budget-tree";
-import { moveWithin, nextSortOrder, validateRepeat } from "@/lib/workplan";
+import { moveWithin, nextSortOrder, normalizeQuarters, validateRepeat } from "@/lib/workplan";
 import { loadWorkplan } from "../remote";
 import {
   activityOf,
@@ -227,6 +227,7 @@ export const workplanRepo: WorkplanRepo = {
         repeatEvery: input.repeatEvery,
         repeatUnit: input.repeatUnit,
         notes: input.notes?.trim() ?? "",
+        quarters: normalizeQuarters(input.quarters),
         sortOrder: nextSortOrder(w.activities.filter((x) => x.outcomeId === outcomeId)),
       };
       w.activities.push(a);
@@ -258,6 +259,7 @@ export const workplanRepo: WorkplanRepo = {
           const v = next[k];
           if (v !== undefined) next[k] = v.trim();
         }
+        if (next.quarters !== undefined) next.quarters = normalizeQuarters(next.quarters);
         if (next.title !== undefined) next.title = need(next.title, "activity");
         const every = "repeatEvery" in next ? next.repeatEvery : a.repeatEvery;
         const unit = "repeatUnit" in next ? next.repeatUnit : a.repeatUnit;

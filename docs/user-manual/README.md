@@ -3,16 +3,17 @@
 | Item            | Detail                              |
 | --------------- | ----------------------------------- |
 | Document        | User Manual                         |
-| Manual version  | 1.0                                 |
-| For app version | 0.5.0                               |
-| Date            | 27 November 2026                    |
+| Manual version  | 1.1                                 |
+| For app version | 0.6.0                               |
+| Date            | 5 December 2026                     |
 | Audience        | Study team members and study admins |
 
 ## Revision history
 
-| Manual version | App version | Date             | Changes       |
-| -------------- | ----------- | ---------------- | ------------- |
-| 1.0            | 0.5.0       | 27 November 2026 | First release |
+| Manual version | App version | Date             | Changes                                                                                            |
+| -------------- | ----------- | ---------------- | -------------------------------------------------------------------------------------------------- |
+| 1.0            | 0.5.0       | 27 November 2026 | First release                                                                                      |
+| 1.1            | 0.6.0       | 5 December 2026  | Planned quarters on activities, Kind, Status and Quarter filter dropdowns, dashboard quarter cards |
 
 > All screenshots use made-up demo data ("Community Health Study"). Names, emails and amounts are not real.
 
@@ -169,7 +170,18 @@ The dashboard shows where the budget stands today for the selected year.
 - **Planned vs actual by objective**: one pair of bars per objective.
 - **Cumulative spend across the period**: planned and actual spending added up month by month. The dashed line marks today.
 
-### 6.4 Work lists (bottom)
+### 6.4 This quarter and Needs attention
+
+Two cards sit under the headline figures.
+
+- **This quarter** shows the quarter that holds today, with its dates and the days left. If the year is over it shows Q4 as ended. If the year has not started it shows Q1.
+- Activities planned for the quarter are counted as **Done**, **Ongoing** or **Not started**. An activity is done when a round was completed in the quarter and no round dated in the quarter is still open. It is ongoing when a round is in progress or only some rounds are done.
+- The card also shows money spent in the quarter against money planned for it. Cancelled records are left out. Click a count to open Activities, or **View spending** to open Spending, for that quarter.
+- **Needs attention** lists **Behind plan** (a planned quarter ended with nothing done in it), **Off plan** (done in a quarter the activity is not planned for), and next quarter's activities that have no round dated in it. **Data gaps** counts activities with no quarter and spending records with no date. Rows with nothing in them are hidden.
+
+![This quarter and Needs attention cards](images/37-quarter-cards.png)
+
+### 6.5 Work lists (bottom)
 
 - **Upcoming in next 30 days**: spending planned soon.
 - **Overdue**: planned date has passed but it is not marked done.
@@ -186,9 +198,14 @@ The Activities page holds the year's plan: objectives, the outcomes under them a
 ### 7.1 Find an activity
 
 - Type in **Search activities**.
-- Filter by kind: **All**, **General** or **Site**.
-- Filter by status: **Any status**, **Not started**, **Ongoing**, **Done**.
+- Use the **Kind**, **Status** and **Quarter** dropdowns next to the search box. A dropdown turns teal when it is filtering.
+- Kind: **All**, **General** or **Site**.
+- Status: **Any**, **Not started**, **Ongoing**, **Done**.
+- Quarter: **Any** or **Q1** to **Q4**, each with its dates. This shows activities planned for that quarter.
+- **Clear** appears when a filter or search is on, and resets all of them.
 - Each activity shows its status and how many rounds are done, such as "Ongoing · 2 of 6".
+
+![Activities filtered by quarter](images/36-activities-filters.png)
 
 ### 7.2 Add objectives, outcomes and activities
 
@@ -228,6 +245,20 @@ The page has these parts:
 - **Indicators**: what you count, each with an optional target. Type several at once, separated by commas.
 - **Responsible people**: who leads the activity. Can be linked to a team member's account.
 - **Sites** (site activities only): tick where the activity runs, then save.
+
+#### Quarters
+
+A year is split into four quarters, worked out from the year's own dates. Q1 starts on the year's start date and each next quarter starts 3 months later. Q4 always ends on the year's end date. In the default year (30 September to 29 September), Q1 runs 30 September to 29 December and Q2 starts on 30 December.
+
+- In an activity's details, tick the quarters it is planned for. The dates of each quarter show under the buttons.
+
+![Planned quarters picker](images/35-quarter-picker.png)
+
+- Planned quarters show as small Q1 to Q4 badges in the list and on the activity page.
+- Each round shows its quarter, taken from its done date, or its planned date if it is not done yet.
+- A round shows **Off plan** when the activity has planned quarters and the round falls in a different one. Activities with no quarters ticked never show this.
+
+![A round marked Off plan](images/38-round-off-plan.png)
 
 ### 7.5 Rounds: tracking whether an activity happened
 
@@ -363,7 +394,8 @@ Most day-to-day work happens here. Every spending record of the year is listed.
 
 ### 9.3 Filters
 
-- Narrow by **activity**, **line**, **round**, **month** or **flag**, or type in **Search**.
+- Narrow by **activity**, **line**, **round**, **month**, **quarter** or **flag**, or type in **Search**.
+- **Quarter** uses the actual date of a record, or its planned date if it has no actual one.
 
 ### 9.4 The three-step hint
 

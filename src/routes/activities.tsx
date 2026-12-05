@@ -1,5 +1,6 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
+import { format, parseISO } from "date-fns";
 import { toast } from "sonner";
 import {
   ArrowDown,
@@ -11,6 +12,7 @@ import {
   Plus,
   Search,
   Trash2,
+  X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -22,7 +24,14 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { cn } from "@/lib/utils";
 import {
   useAddActivity,
   useAddObjective,
@@ -38,7 +47,7 @@ import {
   useUpdateOutcome,
   useWorkplan,
 } from "@/data/hooks";
-import type { Activity, ActivityKind, DeliveryStatus, Objective, Outcome } from "@/lib/types";
+import type { Activity, Objective, Outcome } from "@/lib/types";
 import {
   activityStatus,
   byActivity,
@@ -46,9 +55,19 @@ import {
   DELIVERY_STATUSES,
   deliveryProgress,
   filterTreeByStatus,
+  parseActivityFilters,
+  type ActivityFilters,
   progressText,
 } from "@/lib/deliveries";
-import { buildTree, duplicateCodes, filterTree, frequencyText, isDuplicate } from "@/lib/workplan";
+import {
+  buildTree,
+  duplicateCodes,
+  filterTree,
+  frequencyText,
+  isDuplicate,
+  quarterRanges,
+  QUARTERS,
+} from "@/lib/workplan";
 import { PageHeader } from "@/components/app/shell";
 import { CLOSED_HINT, useYear } from "@/components/app/active-year-context";
 import {
@@ -58,9 +77,16 @@ import {
   DuplicateCodeWarning,
   DeliveryStatusChip,
   KindChip,
+  QuarterBadges,
 } from "@/components/app/workplan-ui";
 
+type ActivitiesSearch = ActivityFilters;
+
+const ALL = "all";
+const KIND_LABEL = { general: "General", site: "Site" } as const;
+
 export const Route = createFileRoute("/activities")({
+  validateSearch: (s: Record<string, unknown>): ActivitiesSearch => parseActivityFilters(s),
   head: () => ({
     meta: [
       { title: "Activities · Project Budget Tracker" },
@@ -90,9 +116,11 @@ type Dlg =
 function ActivitiesPage() {
   const wp = useWorkplan();
   const { year, canEdit, closed } = useYear();
+  const { kind, status, quarter } = Route.useSearch();
+  const nav = useNavigate({ from: "/activities" });
   const dl = useDeliveries();
-  const [kind, setKind] = useState<ActivityKind | "all">("all");
-  const [status, setStatus] = useState<DeliveryStatus | "all">("all");
+  const setFilters = (patch: Partial<ActivityFilters>) =>
+    nav({ search: (prev) => ({ ...prev, ...patch }), replace: true });
   const [search, setSearch] = useState("");
   const [dlg, setDlg] = useState<Dlg>(null);
 
@@ -114,10 +142,10 @@ function ActivitiesPage() {
   const statusOf = (id: string) => activityStatus(deliveriesBy.get(id) ?? []);
   const shown = useMemo(
     () =>
-      filterTreeByStatus(filterTree(tree, { kind, search }), status, (id) =>
+      filterTreeByStatus(filterTree(tree, { kind, search, quarter }), status ?? "all", (id) =>
         activityStatus(deliveriesBy.get(id) ?? []),
       ),
-    [tree, kind, search, status, deliveriesBy],
+    [tree, kind, search, quarter, status, deliveriesBy],
   );
   const siteName = useMemo(() => new Map((d?.sites ?? []).map((s) => [s.id, s.name])), [d]);
   const sitesOf = (a: Activity) =>
@@ -134,7 +162,13 @@ function ActivitiesPage() {
     );
   if (!d || !dl.data) return null;
 
-  const filtering = kind !== "all" || status !== "all" || search.trim() !== "";
+  const filtering = !!kind || !!status || !!quarter || search.trim() !== "";
+  const clearFilters = () => {
+    setSearch("");
+    nav({ search: {}, replace: true });
+  };
+  const quarterRange = new Map((year ? quarterRanges(year) : []).map((r) => [r.quarter, r]));
+  const shortDate = (iso: string) => format(parseISO(iso), "d MMM");
   const done = (msg: string) => ({
     onSuccess: () => {
       toast.success(msg);
@@ -185,34 +219,60 @@ function ActivitiesPage() {
             onChange={(e) => setSearch(e.target.value)}
           />
         </div>
-        <ToggleGroup
-          type="single"
-          size="sm"
-          variant="outline"
-          value={kind}
-          onValueChange={(v) => v && setKind(v as ActivityKind | "all")}
-          aria-label="Filter by kind"
+        <FilterSelect
+          label="Kind"
+          value={kind ?? ALL}
+          text={kind ? KIND_LABEL[kind] : "All"}
+          onChange={(v) =>
+            setFilters({ kind: v === ALL ? undefined : (v as ActivityFilters["kind"]) })
+          }
         >
-          <ToggleGroupItem value="all">All</ToggleGroupItem>
-          <ToggleGroupItem value="general">General</ToggleGroupItem>
-          <ToggleGroupItem value="site">Site</ToggleGroupItem>
-        </ToggleGroup>
-        <ToggleGroup
-          type="single"
-          size="sm"
-          variant="outline"
-          value={status}
-          onValueChange={(v) => v && setStatus(v as DeliveryStatus | "all")}
-          aria-label="Filter by status"
-          className="flex-wrap"
+          <SelectItem value={ALL}>All</SelectItem>
+          <SelectItem value="general">General</SelectItem>
+          <SelectItem value="site">Site</SelectItem>
+        </FilterSelect>
+        <FilterSelect
+          label="Status"
+          value={status ?? ALL}
+          text={status ? DELIVERY_STATUS_LABEL[status] : "Any"}
+          onChange={(v) =>
+            setFilters({ status: v === ALL ? undefined : (v as ActivityFilters["status"]) })
+          }
         >
-          <ToggleGroupItem value="all">Any status</ToggleGroupItem>
+          <SelectItem value={ALL}>Any</SelectItem>
           {DELIVERY_STATUSES.map((st) => (
-            <ToggleGroupItem key={st} value={st}>
+            <SelectItem key={st} value={st}>
               {DELIVERY_STATUS_LABEL[st]}
-            </ToggleGroupItem>
+            </SelectItem>
           ))}
-        </ToggleGroup>
+        </FilterSelect>
+        <FilterSelect
+          label="Quarter"
+          value={quarter ? String(quarter) : ALL}
+          text={quarter ? `Q${quarter}` : "Any"}
+          onChange={(v) => setFilters({ quarter: QUARTERS.find((n) => String(n) === v) })}
+        >
+          <SelectItem value={ALL}>Any</SelectItem>
+          {QUARTERS.filter((q) => quarterRange.has(q) || !quarterRange.size).map((q) => {
+            const r = quarterRange.get(q);
+            return (
+              <SelectItem key={q} value={String(q)}>
+                Q{q}
+                {r && (
+                  <span className="ml-2 text-xs text-muted-foreground">
+                    {shortDate(r.start)} – {shortDate(r.end)}
+                  </span>
+                )}
+              </SelectItem>
+            );
+          })}
+        </FilterSelect>
+        {filtering && (
+          <Button variant="ghost" size="sm" onClick={clearFilters}>
+            <X className="h-4 w-4" />
+            Clear
+          </Button>
+        )}
       </div>
 
       {!d.objectives.length && (
@@ -356,6 +416,7 @@ function ActivitiesPage() {
                                       {a.title}
                                     </Link>
                                     <KindChip kind={a.kind} />
+                                    <QuarterBadges quarters={a.quarters} />
                                     <DeliveryStatusChip
                                       status={statusOf(a.id)}
                                       progress={progressText(
@@ -465,11 +526,43 @@ function ActivitiesPage() {
   );
 }
 
+function FilterSelect({
+  label,
+  value,
+  text,
+  onChange,
+  children,
+}: {
+  label: string;
+  value: string;
+  text: string;
+  onChange: (v: string) => void;
+  children: React.ReactNode;
+}) {
+  const active = value !== ALL;
+  return (
+    <Select value={value} onValueChange={onChange}>
+      <SelectTrigger
+        className={cn(
+          "h-9 w-auto gap-2",
+          active && "border-primary bg-primary/10 font-medium text-primary",
+        )}
+        aria-label={label}
+      >
+        <SelectValue>
+          {label}: {text}
+        </SelectValue>
+      </SelectTrigger>
+      <SelectContent>{children}</SelectContent>
+    </Select>
+  );
+}
+
 function Meta({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex gap-1">
       <dt className="shrink-0">{label}:</dt>
-      <dd className="min-w-0 break-words text-foreground">{value}</dd>
+      <dd className="min-w-0 wrap-break-word text-foreground">{value}</dd>
     </div>
   );
 }

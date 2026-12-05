@@ -83,7 +83,7 @@ export function AuditLog() {
           </thead>
           <tbody>
             {shown.map((a) => (
-              <tr key={a.id} className="border-t [&>td]:px-3 [&>td]:py-1.5">
+              <tr key={a.id} className="border-t border-border-subtle [&>td]:px-3 [&>td]:py-1.5">
                 <td className="whitespace-nowrap tabular-nums">
                   {new Date(a.changedAt).toLocaleString()}
                 </td>

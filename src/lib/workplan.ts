@@ -7,6 +7,7 @@ import type {
   Outcome,
   RepeatUnit,
 } from "@/lib/types";
+import { addDaysISO, addMonthsISO } from "@/lib/calc";
 
 type Span = Pick<BudgetPeriod, "id" | "startDate" | "endDate">;
 const isoDate = /^\d{4}-\d{2}-\d{2}$/;
@@ -102,13 +103,16 @@ export function buildTree(
 export interface TreeFilter {
   kind?: ActivityKind | "all";
   search?: string;
+  /** Only activities tagged with this quarter. */
+  quarter?: Quarter;
 }
 
 /** Keeps activities that match, and the objectives and outcomes above them. */
 export function filterTree(tree: ObjectiveNode[], f: TreeFilter): ObjectiveNode[] {
   const q = (f.search ?? "").trim().toLowerCase();
   const kind = f.kind && f.kind !== "all" ? f.kind : null;
-  if (!q && !kind) return tree;
+  const quarter = f.quarter ?? null;
+  if (!q && !kind && !quarter) return tree;
   const hit = (...parts: string[]) => parts.some((p) => p.toLowerCase().includes(q));
   return tree
     .map((o) => ({
@@ -123,6 +127,7 @@ export function filterTree(tree: ObjectiveNode[], f: TreeFilter): ObjectiveNode[
             activities: oc.activities.filter(
               (a) =>
                 (!kind || a.kind === kind) &&
+                (!quarter || (a.quarters ?? []).includes(quarter)) &&
                 (!q ||
                   parentHit ||
                   hit(a.code, a.title, a.output, a.meansOfVerification, a.frequencyLabel)),
@@ -257,6 +262,7 @@ export interface ActivityFormValue {
   repeatEvery?: number;
   repeatUnit?: RepeatUnit;
   notes: string;
+  quarters: number[];
 }
 export const blankActivity: ActivityFormValue = {
   code: "",
@@ -266,6 +272,7 @@ export const blankActivity: ActivityFormValue = {
   meansOfVerification: "",
   frequencyLabel: "",
   notes: "",
+  quarters: [],
 };
 export const toFormValue = (a: Activity): ActivityFormValue => ({
   code: a.code,
@@ -277,6 +284,7 @@ export const toFormValue = (a: Activity): ActivityFormValue => ({
   repeatEvery: a.repeatEvery,
   repeatUnit: a.repeatUnit,
   notes: a.notes,
+  quarters: normalizeQuarters(a.quarters),
 });
 
 export const activityFormValid = (v: ActivityFormValue) =>
@@ -312,4 +320,57 @@ export function multiAddMessage(noun: string, plural: string, added: number, ski
     return `Nothing added: ${skipped === 1 ? "that is" : "all are"} already on this activity.`;
   const base = `${added} ${added === 1 ? noun : plural} added`;
   return skipped ? `${base}, ${dup}` : base;
+}
+
+export type Quarter = 1 | 2 | 3 | 4;
+export const QUARTERS: readonly Quarter[] = [1, 2, 3, 4];
+export interface QuarterRange {
+  quarter: Quarter;
+  start: string;
+  end: string;
+}
+
+/**
+ * Quarters of a year, from its own dates. Each starts 3 months after the last (counted
+ * from the year start, so month ends do not drift) and Q4 always ends on the year end.
+ * Quarters that would start after the year end are left out.
+ */
+export function quarterRanges(year: Pick<BudgetPeriod, "startDate" | "endDate">): QuarterRange[] {
+  if (!dated(year as Span) || year.endDate < year.startDate) return [];
+  const starts = QUARTERS.map((_, i) => addMonthsISO(year.startDate, i * 3));
+  return QUARTERS.flatMap((quarter, i) => {
+    const start = starts[i];
+    if (!start || start > year.endDate) return [];
+    const next = starts[i + 1];
+    const end = quarter === 4 || !next ? year.endDate : addDaysISO(next, -1);
+    return [{ quarter, start, end: end > year.endDate ? year.endDate : end }];
+  });
+}
+
+/** The quarter a date falls in, or undefined when there is no date or it is outside the year. */
+export function quarterOf(
+  date: string | undefined | null,
+  year: Pick<BudgetPeriod, "startDate" | "endDate">,
+): Quarter | undefined {
+  if (!date || !isoDate.test(date)) return undefined;
+  return quarterRanges(year).find((r) => r.start <= date && date <= r.end)?.quarter;
+}
+
+/** The date that counts: the actual one when there is one, else the planned one. */
+export const effectiveDate = (actual?: string | null, planned?: string | null) =>
+  actual || planned || undefined;
+
+/** Sorted, unique quarters 1 to 4 only. */
+export const normalizeQuarters = (q: readonly number[] | undefined | null): Quarter[] =>
+  QUARTERS.filter((n) => q?.includes(n));
+
+/** Off plan: the activity has planned quarters and the date falls in none of them. Dates outside the year are not flagged. */
+export function isOffPlan(
+  tagged: readonly number[] | undefined,
+  date: string | undefined | null,
+  year: Pick<BudgetPeriod, "startDate" | "endDate">,
+): boolean {
+  if (!tagged?.length) return false;
+  const q = quarterOf(date, year);
+  return q !== undefined && !tagged.includes(q);
 }

@@ -212,7 +212,10 @@ function LineDetail() {
                 const n = d.attachments.filter((x) => x.eventId === e.id).length;
                 const done = e.status === "done";
                 return (
-                  <tr key={e.id} className="h-10 border-t [&>td]:px-3 [&>td]:py-1">
+                  <tr
+                    key={e.id}
+                    className="h-10 border-t border-border-subtle [&>td]:px-3 [&>td]:py-1"
+                  >
                     <td className="num">{e.sequence}</td>
                     <td>
                       <Truncated text={e.title} className="max-w-65" />

@@ -141,6 +141,8 @@ export interface Activity {
   repeatEvery?: number;
   repeatUnit?: RepeatUnit;
   notes: string;
+  /** Planned quarters, 1 to 4, sorted. Empty means none chosen. */
+  quarters: number[];
   sortOrder: number;
   copiedFromId?: string;
 }
